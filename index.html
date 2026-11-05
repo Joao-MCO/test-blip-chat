@@ -44,7 +44,11 @@
       window.onload = function () {
         // 1. Extrai o parâmetro 'identity' da URL
         const urlParams = new URLSearchParams(window.location.search);
-        const identity = urlParams.get('identity');
+        // Na query string, '+' decodificado vira espaço (ex.: +5511...@wa...).
+        // Normaliza de volta para que links sem URL-encode também funcionem.
+        const identity = urlParams.get('identity')
+          ? urlParams.get('identity').replace(/ /g, '+').trim()
+          : null;
 
         // 2. Inicializa o Blip Chat com suas configurações + renderização inline em tela cheia
         const blipClient = new BlipChat()
