@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Atendimento Blip Chat</title>
+  <style>
+    /* Remove margens e barras de rolagem da página */
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+
+    /* Container principal ajustado para 100% da tela */
+    #chat-container {
+      width: 100vw;
+      height: 100vh;
+    }
+
+    /* Força o iframe gerado pelo Blip a preencher toda a div */
+    #chat-container iframe {
+      width: 100% !important;
+      height: 100% !important;
+      border: none !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Elemento alvo onde o chat será renderizado -->
+  <div id="chat-container"></div>
+
+  <!-- SDK oficial do Blip Chat Widget -->
+  <script src="https://unpkg.com/blip-chat-widget" type="text/javascript"></script>
+
+  <script>
+    (function () {
+      window.onload = function () {
+        // 1. Extrai o parâmetro 'identity' da URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const identity = urlParams.get('identity');
+
+        // 2. Inicializa o Blip Chat com suas configurações + renderização inline em tela cheia
+        const blipClient = new BlipChat()
+          .withAppKey('c2hhcmtkZXZyb3RlYWRvcjI6MjRjYzA4N2ItOGFhYi00M2YxLWIwOGQtYzg5NTRlNWZlYTkw')
+          .withButton({"color":"#F551B1","icon":""})
+          .withCustomCommonUrl('https://sharkdev.chat.blip.ai/')
+          .withAccount({
+             extras: {
+              "waIdentity": identity
+             }
+          })
+          .withTarget('chat-container') // Conecta o widget à div de tela cheia
+          .build();
+
+        // 3. Abre a janela do chat automaticamente
+        blipClient.toogleChat();
+      }
+    })();
+  </script>
+</body>
+</html>
