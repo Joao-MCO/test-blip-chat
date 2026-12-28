@@ -1,72 +1,118 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="pt-BR">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Atendimento Blip Chat</title>
-  <style>
-    /* Remove margens e barras de rolagem da página */
-    html, body {
-      margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-    }
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+        <meta name="robots" content="noindex" />
+        <title>Paese Ferreira Advocacia - Atendimento</title>
+        <style>
+            html,
+            body {
+                margin: 0;
+                padding: 0;
+                height: 100%;
+                background: #ffffff;
+                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            }
 
-    /* Container principal ajustado para 100% da tela */
-    #chat-container {
-      width: 100vw;
-      height: 100vh;
-    }
+            #blip-chat-container {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                width: 100vw !important;
+                height: 100dvh !important;
+            }
 
-    /* Força o iframe gerado pelo Blip a preencher toda a div */
-    #chat-container iframe {
-      width: 100% !important;
-      height: 100% !important;
-      border: none !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      display: block;
-    }
-  </style>
-</head>
-<body>
+            #blip-chat-container #blip-chat-iframe {
+                position: fixed !important;
+                top: 0 !important;
+                left: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                width: 100vw !important;
+                height: 100dvh !important;
+                max-width: none !important;
+                max-height: none !important;
+                margin: 0 !important;
+                border: 0 !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+            }
 
-  <!-- Elemento alvo onde o chat será renderizado -->
-  <div id="chat-container"></div>
+            #blip-chat-open-iframe,
+            #blip-chat-notifications {
+                display: none !important;
+            }
 
-  <!-- SDK oficial do Blip Chat Widget -->
-  <script src="https://unpkg.com/blip-chat-widget" type="text/javascript"></script>
+            #loading {
+                position: fixed;
+                inset: 0;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #555;
+                font-size: 15px;
+            }
 
-  <script>
-    (function () {
-      window.onload = function () {
-        // 1. Extrai o parâmetro 'identity' da URL
-        const urlParams = new URLSearchParams(window.location.search);
-        // Na query string, '+' decodificado vira espaço (ex.: +5511...@wa...).
-        // Normaliza de volta para que links sem URL-encode também funcionem.
-        const identity = urlParams.get('identity')
-          ? urlParams.get('identity').replace(/ /g, '+').trim()
-          : null;
+            #loading.hidden {
+                display: none;
+            }
+        </style>
+    </head>
+    <body>
+        <div id="loading">Carregando atendimento...</div>
+        <div id="blip-chat-container"></div>
 
-        // 2. Inicializa o Blip Chat com suas configurações + renderização inline em tela cheia
-        const blipClient = new BlipChat()
-          .withAppKey('c2hhcmtkZXZyb3RlYWRvcjI6MjRjYzA4N2ItOGFhYi00M2YxLWIwOGQtYzg5NTRlNWZlYTkw')
-          .withButton({"color":"#F551B1","icon":""})
-          .withCustomCommonUrl('https://sharkdev.chat.blip.ai/')
-          .withAccount({
-             extras: {
-              "waIdentity": identity
-             }
-          })
-          .withTarget('chat-container') // Conecta o widget à div de tela cheia
-          .build();
+        <script src="https://unpkg.com/blip-chat-widget" type="text/javascript"></script>
+        <script>
+            (async function () {
+                var CONFIG = {
+                    appKey: "",
+                    commonUrl: "https://paese.chat.blip.ai/",
+                };
 
-        // 3. Abre a janela do chat automaticamente
-        blipClient.toogleChat();
-      }
-    })();
-  </script>
-</body>
+                try {
+                    var configResponse = await fetch("/api/config");
+                    var configData = await configResponse.json();
+                    if (configData.appKey) CONFIG.appKey = configData.appKey;
+                } catch (e) {
+                    console.warn("Não foi possível carregar a configuração do chat:", e);
+                }
+
+                var params = new URLSearchParams(window.location.search);
+                var token = (params.get("t") || "").trim().toLowerCase();
+                if (!/^[a-z0-9]{24}$/.test(token)) token = "";
+
+                var startKey = "paese:blipchat:started:" + (token || "direct");
+                var startMessage = token ? "#handoff " + token : "#start";
+
+                var blipClient = new BlipChat()
+                    .withAppKey('c2hhcmtkZXZyb3RlYWRvcjI6MjRjYzA4N2ItOGFhYi00M2YxLWIwOGQtYzg5NTRlNWZlYTkw')
+                    .withButton({"color":"#F551B1","icon":""})
+                    .withCustomCommonUrl('https://sharkdev.chat.blip.ai/')
+                    .withTarget("blip-chat-container")
+                    .withEventHandler(BlipChat.LOAD_EVENT, function () {
+                        document.getElementById("loading").className = "hidden";
+                        var alreadyStarted = false;
+                        try {
+                            alreadyStarted = window.localStorage.getItem(startKey) === "1";
+                        } catch (e) {}
+                        if (alreadyStarted) return;
+
+                        blipClient.sendMessage({
+                            type: "text/plain",
+                            content: startMessage,
+                            metadata: { "#blip.hiddenMessage": true },
+                        });
+                        try {
+                            window.localStorage.setItem(startKey, "1");
+                        } catch (e) {}
+                    });
+
+                blipClient.build();
+            })();
+        </script>
+    </body>
 </html>
